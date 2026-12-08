@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data Detective · Every Data Has a Story</title>
+<meta name="description" content="Data Detective: an interactive investigation game about thinking like a data analyst. Created and developed by Shatha Faisal Alhujaili.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Data Detective · Every Data Has a Story. Become the Detective.">
+<meta property="og:description" content="Ten cases. One investigation. An interactive game about thinking like a data analyst, in English and Arabic. Created and developed by Shatha Faisal Alhujaili.">
+<meta property="og:image" content="shots/og-card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#25213B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2325213B'/%3E%3Ccircle cx='28' cy='28' r='15' fill='%23FFF9EF' stroke='%23FFF9EF' stroke-width='4'/%3E%3Crect x='20' y='29' width='4' height='7' fill='%2316A085'/%3E%3Crect x='26' y='24' width='4' height='12' fill='%235964E0'/%3E%3Crect x='32' y='19' width='4' height='17' fill='%23F2B84B'/%3E%3Cpath d='M39 39l11 11' stroke='%23E85D75' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Bebas Neue";font-weight:400;font-display:swap;src:url(fonts/bebas-neue-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Special Elite";font-weight:400;font-display:swap;src:url(fonts/special-elite-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:800;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:Cairo;font-weight:400;font-display:swap;src:url(fonts/cairo-arabic-400-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
+@font-face{font-family:Cairo;font-weight:700;font-display:swap;src:url(fonts/cairo-arabic-700-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
+@font-face{font-family:Cairo;font-weight:800;font-display:swap;src:url(fonts/cairo-arabic-800-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
+
+:root{
+  --cr:#FFF9EF;--ink:#25213B;--pu:#6C3FC5;--go:#F2B84B;--em:#16A085;--co:#E85D75;--or:#F28C28;--pe:#5964E0;
+  --mu:color-mix(in srgb,#25213B 64%,#FFF9EF);--line:color-mix(in srgb,#25213B 16%,#FFF9EF);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --u:min(1vw,1.78vh);           /* design unit: 1u ≈ 1% of a 16:9 stage */
+  --sans:Inter,system-ui,"Segoe UI",Roboto,sans-serif;
+  --disp:"Bebas Neue",Impact,"Arial Narrow",sans-serif;
+  --type:"Special Elite","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+html[lang=ar]{--sans:Cairo,Tahoma,sans-serif;--disp:Cairo,Tahoma,sans-serif;--type:Cairo,Tahoma,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- deck ---------- */
+.deck{position:fixed;inset:0;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;align-items:safe center;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;justify-content:center;padding:calc(var(--u)*5.2) calc(var(--u)*6) calc(var(--u)*6);
+  background-color:var(--cr);background-image:radial-gradient(circle at 1.5px 1.5px,rgba(37,33,59,.075) 1.2px,transparent 1.6px);background-size:24px 24px;
+  opacity:0;visibility:hidden;transition:opacity .6s var(--ease),visibility 0s .6s,transform .7s var(--ease);transform:scale(1.015)}
+.slide.on{opacity:1;visibility:visible;transition:opacity .6s var(--ease),visibility 0s,transform .7s var(--ease);transform:none;z-index:2}
+.slide.dark{background-color:var(--ink);background-image:radial-gradient(circle at 1.5px 1.5px,rgba(255,249,239,.07) 1.2px,transparent 1.6px);color:var(--cr)}
+.wrap{position:relative;width:100%;max-width:calc(var(--u)*92);z-index:2}
+
+/* entrance choreography: [data-a] children rise in sequence when their slide is shown */
+[data-a]{opacity:0;transform:translateY(calc(var(--u)*2.2))}
+.slide.on [data-a]{animation:rise .8s var(--ease) both;animation-delay:calc(var(--d,0) * 1ms + 150ms)}
+@keyframes rise{from{opacity:0;transform:translateY(calc(var(--u)*2.2))}to{opacity:1;transform:none}}
+
+.ey{font:400 calc(var(--u)*1.25)/1.3 var(--type);letter-spacing:.16em;color:var(--pu);text-transform:uppercase;display:flex;align-items:center;gap:calc(var(--u)*1)}
+.ey b{font:400 calc(var(--u)*1.5)/1 var(--disp);letter-spacing:.06em;background:var(--ink);color:var(--cr);padding:.25em .55em .15em;border-radius:4px}
+.dark .ey{color:var(--go)} .dark .ey b{background:var(--go);color:var(--ink)}
+html[lang=ar] .ey{letter-spacing:0;font-weight:700}
+h2.t{font:400 calc(var(--u)*5.6)/.95 var(--disp);letter-spacing:.01em;margin:calc(var(--u)*1.2) 0 0;max-width:20ch}
+html[lang=ar] h2.t{font-weight:800;font-size:calc(var(--u)*4);line-height:1.25}
+h2.t em{font-style:normal;color:var(--pu)} .dark h2.t em{color:var(--go)}
+.lead{font-size:calc(var(--u)*1.45);line-height:1.5;color:var(--mu);max-width:52ch;margin:calc(var(--u)*1.2) 0 0}
+.dark .lead{color:color-mix(in srgb,#FFF9EF 78%,#25213B)}
+
+/* ---------- chrome ---------- */
+.top{position:fixed;z-index:10;top:0;inset-inline:0;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--u)*1.6) calc(var(--u)*2.4);pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;font:400 calc(var(--u)*1.55)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.08em;text-decoration:none;transition:color .4s}
+.brand svg{width:calc(var(--u)*2.4);height:calc(var(--u)*2.4)}
+.tools{display:flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;border:2px solid currentColor;border-radius:99px;padding:3px;background:transparent}
+.pill button{border:0;background:transparent;border-radius:99px;padding:5px 11px;min-height:34px;min-width:42px!important;font-weight:800;font-size:12px;letter-spacing:.04em;min-width:38px}
+.pill button[aria-pressed=true]{background:currentColor}
+.pill button[aria-pressed=true] span{color:var(--cr);mix-blend-mode:normal}
+body.on-dark .top{color:var(--cr)} body.on-dark .pill button[aria-pressed=true] span{color:var(--ink)}
+.top{color:var(--ink)}
+.ctr{font:400 calc(var(--u)*1.45)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.1em;min-width:5ch;text-align:end;direction:ltr}
+
+.nav{position:fixed;z-index:10;bottom:0;inset-inline:0;display:flex;align-items:center;gap:calc(var(--u)*1.4);padding:calc(var(--u)*1.6) calc(var(--u)*2.4) max(calc(var(--u)*1.8),env(safe-area-inset-bottom));color:var(--ink);transition:color .4s}
+body.on-dark .nav{color:var(--cr)}
+.arw{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid currentColor;background:transparent;display:grid;place-items:center;transition:transform .2s var(--ease),background .2s}
+.arw:hover:not(:disabled){transform:translateY(-2px)}
+.arw:disabled{opacity:.3;cursor:default}
+.arw svg{width:18px;height:18px}
+html[dir=rtl] .arw svg{transform:scaleX(-1)}
+.prog{flex:1;display:flex;gap:6px;align-items:center}
+.prog button{flex:1;position:relative;height:30px;border:0;background:transparent;padding:0}
+.prog button::before{content:"";position:absolute;inset-inline:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:currentColor;opacity:.18}
+.prog button::after{content:"";position:absolute;inset-inline-start:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:var(--pu);width:0;transition:width .6s var(--ease)}
+body.on-dark .prog button::after{background:var(--go)}
+.prog button.done::after,.prog button.cur::after{width:100%}
+.prog button span{position:absolute;bottom:100%;inset-inline-start:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:0;transform:translateY(4px);transition:.25s;white-space:nowrap;pointer-events:none}
+html[lang=ar] .prog button span{letter-spacing:0}
+.prog button:hover span,.prog button:focus-visible span,.prog button.cur span{opacity:.75;transform:none}
+.hint{font-size:11.5px;opacity:.55;white-space:nowrap}
+
+/* ---------- shared pieces ---------- */
+.btn{display:inline-flex;align-items:center;gap:.6em;border:3px solid var(--ink);border-radius:14px;padding:.85em 1.35em;font-weight:800;font-size:calc(var(--u)*1.25);letter-spacing:.04em;text-decoration:none;background:var(--pu);color:#fff;box-shadow:0 5px 0 var(--ink);transition:transform .15s var(--ease),box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--ink)} .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.gh{background:transparent;color:inherit;border-color:currentColor;box-shadow:none}
+html[dir=rtl] .btn .ar-flip{transform:scaleX(-1)}
+.shot{display:block;width:100%;height:auto;border-radius:10px;border:3px solid var(--ink);background:#fff}
+.stamp{display:inline-block;border:4px double var(--co);color:var(--co);padding:.12em .55em;border-radius:6px;font:400 calc(var(--u)*2.4)/1 var(--disp);letter-spacing:.06em;transform:rotate(-8deg)}
+html[dir=rtl] .s1 .open{inset-inline-end:calc(var(--u)*-2.6)}
+html[lang=ar] .stamp{letter-spacing:0;font-weight:800;font-size:calc(var(--u)*1.8);line-height:1.4}
+
+/* ================= SLIDE 1 · REVEAL ================= */
+#s1{padding-top:calc(var(--u)*4.5)}
+.s1-bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.s1-bg figure{position:absolute;margin:0;width:calc(var(--u)*34);padding:calc(var(--u)*.8) calc(var(--u)*.8) calc(var(--u)*2.6);background:var(--cr);border-radius:4px;opacity:0;box-shadow:0 calc(var(--u)*1.4) calc(var(--u)*3) rgba(0,0,0,.35)}
+.s1-bg figure img{display:block;width:100%;border-radius:2px}
+.s1-bg figure figcaption{position:absolute;bottom:calc(var(--u)*.6);inset-inline-start:calc(var(--u)*1);font:400 calc(var(--u)*1)/1 var(--type);color:var(--ink);opacity:.7;letter-spacing:.08em}
+.s1-bg .p1{left:-4%;top:12%;--r:-9deg}.s1-bg .p2{right:-5%;top:8%;--r:7deg}.s1-bg .p3{left:6%;bottom:-6%;--r:5deg}.s1-bg .p4{right:3%;bottom:-9%;--r:-6deg}
+.slide.on .s1-bg figure{animation:pin 1.4s var(--ease) both;animation-delay:var(--dl)}
+@keyframes pin{from{opacity:0;transform:rotate(calc(var(--r) * 2)) translateY(calc(var(--u)*6)) scale(1.1)}to{opacity:.2;transform:rotate(var(--r))}}
+.s1-bg::after{content:"";position:absolute;inset:0;background:rgba(37,33,59,.35)}
+.s1{text-align:center;display:flex;flex-direction:column;align-items:center}
+.emb{width:calc(var(--u)*8.6);height:calc(var(--u)*8.6);margin-bottom:calc(var(--u)*1)}
+.slide.on .emb .ring{animation:spin 30s linear infinite;transform-origin:60px 60px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.slide.on .emb .bar{animation:grow .9s var(--ease) both;transform-origin:center bottom;transform-box:fill-box}
+.slide.on .emb .b2{animation-delay:.15s}.slide.on .emb .b3{animation-delay:.3s}
+@keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+.s1 .file{font:400 calc(var(--u)*1.25)/1 var(--type);letter-spacing:.3em;color:var(--go);margin-bottom:calc(var(--u)*1.4)}
+html[lang=ar] .s1 .file{letter-spacing:0;font-weight:700}
+.ttl{font:400 calc(var(--u)*12.5)/.82 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;margin:0;color:var(--cr);display:flex;flex-wrap:wrap;justify-content:center;direction:ltr}
+.ttl span{display:inline-block;opacity:0}
+.ttl .w,.ttl .sp{opacity:1;white-space:nowrap}
+.ttl .sp{width:.28em}
+.slide.on .ttl .w span{animation:letter .9s var(--ease) both;animation-delay:calc(var(--i) * 55ms + 450ms)}
+@keyframes letter{from{opacity:0;transform:translateY(.35em) rotateX(70deg);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.ttl span.hl{color:var(--go)}
+.tag{margin:calc(var(--u)*1.8) 0 0;font:400 calc(var(--u)*2.15)/1.3 var(--type);color:var(--cr);letter-spacing:.02em}
+html[lang=ar] .tag{font-weight:700;font-size:calc(var(--u)*2.1);line-height:1.5}
+.tag b{color:var(--go);font-weight:400}
+.uline{display:block;width:calc(var(--u)*30);height:calc(var(--u)*1.2);margin:calc(var(--u)*.6) auto 0;overflow:visible}
+.uline path{stroke-dasharray:320;stroke-dashoffset:320}
+.slide.on .uline path{animation:draw 1.1s 1.9s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.by{margin-top:calc(var(--u)*2);font-size:calc(var(--u)*1.2);letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,#FFF9EF 70%,#25213B)}
+html[lang=ar] .by{letter-spacing:0}
+.by b{display:block;margin-top:.45em;font:400 calc(var(--u)*2.6)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.08em;color:var(--cr);text-transform:none}
+.s1 .go{margin-top:calc(var(--u)*2.4)}
+.s1 .open{position:absolute;top:calc(var(--u)*15);inset-inline-end:calc(var(--u)*-1.5);z-index:3}
+.slide.on .s1 .open{animation:stampIn .6s 2.3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stampIn{from{opacity:0;transform:rotate(-8deg) scale(2.6)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+
+/* ================= SLIDE 2 · IDEA ================= */
+.s2{display:grid;grid-template-columns:1fr 1.05fr;gap:calc(var(--u)*5);align-items:center}
+.vs{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:calc(var(--u)*1.6)}
+.panel{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:calc(var(--u)*1.6);min-height:calc(var(--u)*24);display:flex;flex-direction:column}
+.panel small{font:700 calc(var(--u)*.95)/1 var(--sans);letter-spacing:.14em;color:var(--mu)}
+html[lang=ar] .panel small{letter-spacing:0}
+.panel p{margin:auto 0 0;font-size:calc(var(--u)*1.1);color:var(--mu);line-height:1.4}
+.flat{height:calc(var(--u)*12);display:flex;align-items:flex-end;gap:7%;padding:calc(var(--u)*1.6) 6% calc(var(--u)*1);border-bottom:2px solid var(--line);margin-bottom:calc(var(--u)*1)}
+.flat i{flex:1;background:color-mix(in srgb,#25213B 14%,#fff);border-radius:4px 4px 0 0}
+.panel.study{transform:rotate(-2deg);border-color:var(--line);box-shadow:none}
+.panel.case{background:var(--cr);box-shadow:8px 8px 0 var(--ink);transform:rotate(1.5deg)}
+.vs .arrow{font:400 calc(var(--u)*4)/1 var(--disp);color:var(--pu)}
+html[dir=rtl] .vs .arrow{transform:scaleX(-1)}
+.kpi{position:relative;flex:1;perspective:900px;margin:calc(var(--u)*1.2) 0}
+.kpi .face{position:absolute;inset:0;border:2px solid var(--ink);border-radius:12px;padding:calc(var(--u)*1.2);display:flex;flex-direction:column;justify-content:center;backface-visibility:hidden;transition:transform .7s var(--ease)}
+.kpi .f1{background:#fff}
+.kpi .f2{background:var(--ink);color:var(--cr);transform:rotateY(180deg)}
+.kpi.open .f1{transform:rotateY(-180deg)} .kpi.open .f2{transform:none}
+.kpi .big{font:400 calc(var(--u)*5)/1 "Bebas Neue",Impact,sans-serif;color:var(--co);direction:ltr;text-align:start}
+html[dir=rtl] .kpi .big{text-align:end}
+.kpi .lbl{font-weight:700;font-size:calc(var(--u)*1.1)}
+.kpi .f2 b{color:var(--go);font-size:calc(var(--u)*1.3)}
+.kpi .f2 span{font-size:calc(var(--u)*1.05);opacity:.85;margin-top:.4em;line-height:1.4}
+.kpi .src{font:400 calc(var(--u)*.9)/1.2 var(--type);opacity:.6;margin-top:.6em}
+.inv{align-self:flex-start;font-size:calc(var(--u)*1.05);padding:.55em 1em;border-radius:10px;border:2px solid var(--ink);background:var(--go);font-weight:800;box-shadow:0 3px 0 var(--ink)}
+.steps{display:flex;gap:0;margin-top:calc(var(--u)*3.2);position:relative}
+.steps li{list-style:none;flex:1;position:relative;padding-top:calc(var(--u)*2.6)}
+.steps li::before{content:"";position:absolute;top:calc(var(--u)*.55);inset-inline-start:0;width:calc(var(--u)*1.3);height:calc(var(--u)*1.3);border-radius:50%;background:var(--co);border:3px solid var(--ink);z-index:1}
+.steps::before{content:"";position:absolute;top:calc(var(--u)*1.1);inset-inline-start:calc(var(--u)*.6);inset-inline-end:calc(var(--u)*6);height:3px;background:var(--co);transform-origin:left;transform:scaleX(0)}
+html[dir=rtl] .steps::before{transform-origin:right}
+.slide.on .steps::before{animation:thread 1.4s .9s var(--ease) forwards}
+@keyframes thread{to{transform:scaleX(1)}}
+.steps b{display:block;font:400 calc(var(--u)*2.4)/1 var(--disp);letter-spacing:.03em}
+html[lang=ar] .steps b{font-weight:800;font-size:calc(var(--u)*1.7);line-height:1.4}
+.steps span{display:block;font-size:calc(var(--u)*1.05);color:var(--mu);margin-top:.3em}
+.quote{margin-top:calc(var(--u)*2.6);font:400 calc(var(--u)*1.35)/1.4 var(--type);color:var(--ink);border-inline-start:4px solid var(--go);padding-inline-start:calc(var(--u)*1.2)}
+html[lang=ar] .quote{font-weight:700}
+
+/* ================= SLIDE 3 · ENTER THE GAME ================= */
+.s3{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--u)*29);gap:calc(var(--u)*3.4);align-items:center}
+.s3 h2.t{font-size:calc(var(--u)*4);max-width:none}
+html[lang=ar] .s3 h2.t{font-size:calc(var(--u)*2.9)}
+.s3 .side .tabs{margin-top:calc(var(--u)*1.6)}
+.screen{position:relative;border:3px solid var(--ink);border-radius:16px;background:var(--ink);padding:calc(var(--u)*.9);box-shadow:10px 10px 0 var(--pu);display:block;text-decoration:none;cursor:pointer}
+.screen .dots{display:flex;gap:6px;padding:0 0 calc(var(--u)*.7) calc(var(--u)*.3)}
+.screen .dots i{width:10px;height:10px;border-radius:50%;background:var(--co)}.screen .dots i:nth-child(2){background:var(--go)}.screen .dots i:nth-child(3){background:var(--em)}
+.screen .dots span{margin-inline-start:auto;font:600 11px/10px var(--sans);color:var(--cr);opacity:.6;letter-spacing:.06em}
+.view{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:8px;background:var(--cr)}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;opacity:0;transform:scale(1.03);transition:opacity .6s var(--ease),transform 1.2s var(--ease)}
+.view img.on{opacity:1;transform:none}
+.screen .play{position:absolute;inset-inline-end:calc(var(--u)*2);bottom:calc(var(--u)*2);background:var(--go);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:.6em 1em;font-weight:800;font-size:calc(var(--u)*1.05);box-shadow:0 4px 0 var(--ink);opacity:0;transform:translateY(8px);transition:.25s var(--ease)}
+.screen:hover .play,.screen:focus-visible .play{opacity:1;transform:none}
+.tabs{display:flex;flex-direction:column;gap:calc(var(--u)*.6)}
+.tab{position:relative;text-align:start;display:grid;grid-template-columns:auto 1fr;gap:2px calc(var(--u)*1);align-items:center;border:2px solid var(--line);border-radius:12px;background:#fff;padding:calc(var(--u)*.6) calc(var(--u)*1.1);overflow:hidden;transition:border-color .25s,transform .25s var(--ease),box-shadow .25s}
+.tab:hover{transform:translateX(4px)} html[dir=rtl] .tab:hover{transform:translateX(-4px)}
+.tab .n{grid-row:span 2;font:400 calc(var(--u)*1.7)/1 "Bebas Neue",Impact,sans-serif;color:var(--mu);width:1.6em}
+.tab b{font-size:calc(var(--u)*1.12)} .tab small{display:none;font-size:calc(var(--u)*.95);color:var(--mu);line-height:1.35}
+.tab[aria-selected=true] small{display:block}
+.tab[aria-selected=true]{border-color:var(--ink);box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected=true] .n{color:var(--pu)}
+.tab .tm{position:absolute;bottom:0;inset-inline-start:0;height:3px;width:0;background:var(--pu)}
+.tab[aria-selected=true] .tm.run{animation:tm var(--dur,5200ms) linear forwards}
+@keyframes tm{to{width:100%}}
+.facts{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.7);margin-top:calc(var(--u)*1.8)}
+.facts span{border:2px solid var(--ink);border-radius:99px;padding:.35em .9em;font-weight:700;font-size:calc(var(--u)*1.02);background:#fff}
+.facts span b{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:1.35em;margin-inline-end:.25em;letter-spacing:.04em;color:var(--pu);vertical-align:-.06em}
+
+/* ================= SLIDE 4 · THINK ================= */
+.s4 .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:calc(var(--u)*3)}
+.s4 .hd .lead{max-width:34ch;margin:0}
+.s4 h2.t{max-width:none;font-size:calc(var(--u)*4.4)}
+html[lang=ar] .s4 h2.t{font-size:calc(var(--u)*3.4)}
+.grid6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.4);margin-top:calc(var(--u)*2.2)}
+.hab{position:relative;text-align:start;border:3px solid var(--ink);border-radius:6px 16px 16px 16px;background:#fff;padding:calc(var(--u)*1.3) calc(var(--u)*1.5) calc(var(--u)*1.1);box-shadow:0 5px 0 var(--ink);min-height:calc(var(--u)*11.6);display:flex;flex-direction:column;overflow:hidden;transition:transform .25s var(--ease)}
+.hab:hover{transform:translateY(-4px)}
+.hab::before{content:"";position:absolute;top:0;inset-inline:0;height:calc(var(--u)*.7);background:var(--c)}
+.hab .k{display:flex;justify-content:space-between;align-items:center;font:400 calc(var(--u)*1)/1 var(--type);letter-spacing:.1em;color:var(--mu)}
+html[lang=ar] .hab .k{letter-spacing:0}
+.hab .k i{font-style:normal;font-size:calc(var(--u)*2.2)}
+.hab h3{margin:calc(var(--u)*.6) 0 0;font:400 calc(var(--u)*2.5)/1 var(--disp);letter-spacing:.02em}
+html[lang=ar] .hab h3{font-weight:800;font-size:calc(var(--u)*1.85);line-height:1.35}
+.hab .ev{margin-top:auto;padding-top:calc(var(--u)*1)}
+.hab .ev small{display:block;font-weight:800;font-size:calc(var(--u)*.92);letter-spacing:.08em;color:var(--c2,var(--c));text-transform:uppercase}
+html[lang=ar] .hab .ev small{letter-spacing:0}
+.hab .ev p{margin:.3em 0 0;font-size:calc(var(--u)*1.06);line-height:1.42}
+.hab .ev p q{font-weight:700}
+.hab .cover{position:absolute;inset:auto 0 0 0;top:calc(var(--u)*6.9);background:var(--cr);border-top:2px dashed var(--line);display:flex;align-items:center;justify-content:center;gap:.5em;font-weight:800;font-size:calc(var(--u)*1.05);color:var(--ink);transition:transform .55s var(--ease)}
+.hab .cover svg{width:1.3em;height:1.3em}
+.hab.open .cover{transform:translateY(102%)}
+.hab .tick{position:absolute;top:calc(var(--u)*1.4);inset-inline-end:calc(var(--u)*1.3);opacity:0;transform:scale(1.8) rotate(-12deg);transition:.4s var(--ease);border:2px solid var(--em);color:var(--em);border-radius:4px;padding:0 .4em;font:400 calc(var(--u)*1.2)/1.4 "Bebas Neue",Impact,sans-serif;letter-spacing:.08em}
+html[lang=ar] .hab .tick{font:800 calc(var(--u)*.95)/1.6 Cairo,sans-serif;letter-spacing:0}
+.hab.open .tick{opacity:1;transform:rotate(-8deg)}
+.hab.open .k i{opacity:0}
+.s4 .foot{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:calc(var(--u)*1.6)}
+.s4 .foot p{margin:0;font-size:calc(var(--u)*1.05);color:var(--mu)}
+.s4 .foot p b{color:var(--ink)}
+.lnk{border:0;background:none;font-weight:800;font-size:calc(var(--u)*1.05);color:var(--pu);text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+
+/* ================= SLIDE 5 · CREATOR ================= */
+.s5{display:grid;grid-template-columns:calc(var(--u)*34) minmax(0,1fr);gap:calc(var(--u)*5);align-items:center}
+.idc{position:relative;background:var(--ink);color:var(--cr);border-radius:6px 20px 20px 20px;padding:calc(var(--u)*2.6) calc(var(--u)*2.4) calc(var(--u)*2.2);box-shadow:12px 12px 0 var(--go);transform:rotate(-1.5deg)}
+.idc .ftab{position:absolute;top:calc(var(--u)*-2.6);inset-inline-start:0;background:var(--ink);color:var(--go);border-radius:10px 10px 0 0;padding:.5em 1.1em;font:400 calc(var(--u)*1.05)/1 var(--type);letter-spacing:.12em}
+html[lang=ar] .idc .ftab{letter-spacing:0;font-weight:700}
+.seal{width:calc(var(--u)*8.5);height:calc(var(--u)*8.5)}
+.idc h3{margin:calc(var(--u)*1.4) 0 0;font:400 calc(var(--u)*4.3)/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em}
+html[lang=ar] .idc h3.ar-name{font:800 calc(var(--u)*2.8)/1.3 Cairo,sans-serif}
+.idc .role{margin-top:calc(var(--u)*1);font-weight:800;font-size:calc(var(--u)*1.35);color:var(--go)}
+.idc .role2{font-size:calc(var(--u)*1.15);opacity:.8;margin-top:.25em}
+.idc .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:calc(var(--u)*1.6)}
+.idc .chips span{border:1.5px solid rgba(255,249,239,.35);border-radius:99px;padding:.3em .8em;font-size:calc(var(--u)*.95);font-weight:600}
+.idc .sig{display:block;width:70%;margin-top:calc(var(--u)*1.6)}
+.idc .sig path{stroke-dasharray:420;stroke-dashoffset:420}
+.slide.on .idc .sig path{animation:draw 1.6s 1s var(--ease) forwards}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.1);margin-top:calc(var(--u)*1.8)}
+.four div{border:2px solid var(--ink);border-radius:14px;background:#fff;padding:calc(var(--u)*1.3) calc(var(--u)*1.4);position:relative}
+.four div::before{content:"";position:absolute;inset-block:calc(var(--u)*1.3);inset-inline-start:-2px;width:5px;border-radius:0 4px 4px 0;background:var(--c)}
+html[dir=rtl] .four div::before{border-radius:4px 0 0 4px}
+.four b{display:block;font-size:calc(var(--u)*1.3)}
+.four span{display:block;font-size:calc(var(--u)*1.08);color:var(--mu);margin-top:.3em;line-height:1.4}
+.made{display:flex;flex-wrap:wrap;gap:calc(var(--u)*2.6);margin-top:calc(var(--u)*1.8)}
+.made div b{display:block;font:400 calc(var(--u)*3.6)/1 "Bebas Neue",Impact,sans-serif;color:var(--pu);letter-spacing:.02em}
+.made div span{font-size:calc(var(--u)*1.02);color:var(--mu);font-weight:600}
+
+/* ================= SLIDE 6 · FINAL ================= */
+.s6{text-align:center;display:flex;flex-direction:column;align-items:center}
+.files{display:flex;gap:calc(var(--u)*.7);justify-content:center;margin-bottom:calc(var(--u)*2.4);direction:ltr}
+.files span{width:calc(var(--u)*5.6);height:calc(var(--u)*4.2);position:relative;border:2px solid rgba(255,249,239,.35);border-radius:3px 8px 8px 8px;display:grid;place-items:center;font:400 calc(var(--u)*1.6)/1 "Bebas Neue",Impact,sans-serif;color:rgba(255,249,239,.5);transition:.4s}
+.files span::before{content:"";position:absolute;top:calc(var(--u)*-1);left:-2px;width:45%;height:calc(var(--u)*1);border:2px solid rgba(255,249,239,.35);border-bottom:0;border-radius:6px 6px 0 0}
+.slide.on .files span{animation:lit .5s var(--ease) forwards;animation-delay:calc(var(--i) * 120ms + 500ms)}
+@keyframes lit{to{background:var(--pu);border-color:var(--cr);color:var(--cr)}}
+.slide.on .files span:last-child{animation-name:lit2}
+@keyframes lit2{to{background:var(--go);border-color:var(--cr);color:var(--ink)}}
+.s6 h2{margin:0;font:400 calc(var(--u)*9)/.9 "Bebas Neue",Impact,sans-serif;letter-spacing:.01em;color:var(--cr)}
+html[lang=ar] .s6 h2{font:800 calc(var(--u)*5.4)/1.25 Cairo,sans-serif}
+.s6 h2 em{font-style:normal;color:var(--go)}
+.s6 .lead{margin-inline:auto;text-align:center}
+.playbig{margin-top:calc(var(--u)*2.4);font-size:calc(var(--u)*1.9);padding:.8em 1.6em;border-radius:18px;background:var(--go);color:var(--ink);border-color:var(--cr);box-shadow:0 7px 0 var(--cr);letter-spacing:.06em}
+.playbig:hover{box-shadow:0 9px 0 var(--cr)} .playbig:active{box-shadow:0 2px 0 var(--cr)}
+.slide.on .playbig{animation:rise .8s 1.8s var(--ease) both,pulse 2.6s 3s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateY(-3px)}}
+.meta{display:flex;gap:calc(var(--u)*1.6);justify-content:center;flex-wrap:wrap;margin-top:calc(var(--u)*2.2);font-size:calc(var(--u)*1.05);color:rgba(255,249,239,.7);font-weight:600}
+.meta span::before{content:"✦";color:var(--go);margin-inline-end:.5em}
+.sigrow{display:flex;align-items:center;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*2.4);text-align:start}
+.sigrow .seal{width:calc(var(--u)*5);height:calc(var(--u)*5)}
+.sigrow b{display:block;font:400 calc(var(--u)*1.9)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.08em;color:var(--cr)}
+.sigrow span{font-size:calc(var(--u)*1);color:rgba(255,249,239,.65)}
+.again{margin-top:calc(var(--u)*.8);min-height:34px;background:none;border:0;color:rgba(255,249,239,.6);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+.s6-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.s6-bg img{position:absolute;width:46%;opacity:.07;border-radius:8px;filter:grayscale(1)}
+.s6-bg .a{left:-8%;top:10%;transform:rotate(-8deg)}.s6-bg .b{right:-8%;bottom:4%;transform:rotate(6deg)}
+
+/* ================= phones & portrait screens ================= */
+@media (max-width:900px),(max-aspect-ratio:1/1){
+  :root{--u:7.2px}
+  .slide{align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:72px 20px 104px}
+  .wrap{max-width:640px;margin:0 auto}
+  h2.t{font-size:44px} html[lang=ar] h2.t{font-size:30px}
+  .lead{font-size:15.5px}
+  .ey{font-size:12px} .ey b{font-size:14px}
+  .s2,.s3,.s5{grid-template-columns:1fr;gap:28px}
+  .s3{gap:0} .s3 .side{display:contents} .s3 .ey{order:1} .s3 h2.t{order:2;margin-bottom:20px} .s3 .scol{order:3} .s3 .tabs{order:4;margin-top:22px} .s3 .facts{order:5}
+  .s3 h2 br{display:none}
+  .s4 h2.t{font-size:40px} html[lang=ar] .s4 h2.t{font-size:28px}
+  .vs{grid-template-columns:1fr;gap:10px}
+  .vs .arrow{transform:rotate(90deg);justify-self:center} html[dir=rtl] .vs .arrow{transform:rotate(90deg)}
+  .panel{min-height:200px} .panel.study{min-height:150px}
+  .panel small,.panel p,.kpi .lbl,.kpi .f2 span,.inv,.kpi .src{font-size:13px}
+  .kpi{min-height:130px} .kpi .big{font-size:48px} .kpi .f2 b{font-size:16px}
+  .steps{flex-wrap:wrap;gap:18px 0} .steps li{flex:1 1 50%} .steps::before{display:none}
+  .steps b{font-size:24px} html[lang=ar] .steps b{font-size:18px} .steps span{font-size:13px}
+  .steps li{padding-top:24px} .steps li::before{width:12px;height:12px;top:2px}
+  .quote{font-size:15px}
+  .s3 h2.t{font-size:40px} html[lang=ar] .s3 h2.t{font-size:28px}
+  .tabs{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -20px;padding-inline:20px}
+  .tab{flex:0 0 72%;scroll-snap-align:start}
+  .tab:hover{transform:none}
+  .tab .n{font-size:22px} .tab b{font-size:15px} .tab small{font-size:12.5px;display:block}
+  .facts span{font-size:13px}
+  .screen{box-shadow:6px 6px 0 var(--pu)} .screen .play{opacity:1;transform:none;font-size:12px;inset-inline-end:12px;bottom:12px}
+  .s4 .hd{flex-direction:column;align-items:flex-start;gap:8px}
+  .grid6{grid-template-columns:1fr;gap:14px}
+  .hab{min-height:200px} .hab h3{font-size:30px} html[lang=ar] .hab h3{font-size:21px}
+  .hab .k{font-size:12px} .hab .k i{font-size:24px} .hab .ev small{font-size:11.5px} .hab .ev p{font-size:14.5px}
+  .hab .cover{top:80px;font-size:13.5px} .hab .tick{font-size:14px;top:14px}
+  .s4 .foot{flex-direction:column;align-items:flex-start} .s4 .foot p,.lnk{font-size:13.5px}
+  .idc{transform:none;box-shadow:8px 8px 0 var(--go);margin-top:24px}
+  .idc h3{font-size:40px} html[lang=ar] .idc h3.ar-name{font-size:28px}
+  .idc .ftab{font-size:12px;top:-28px} .idc .role{font-size:16px} .idc .role2{font-size:14px} .idc .chips span{font-size:12px}
+  .seal{width:72px;height:72px}
+  .four{grid-template-columns:1fr} .four b{font-size:16px} .four span{font-size:14px}
+  .made div b{font-size:34px} .made div span{font-size:13px}
+  .ttl{font-size:clamp(48px,14vw,120px)}
+  .tag{font-size:19px} .s1 .file{font-size:12px} .by{font-size:12px} .by b{font-size:26px}
+  .emb{width:84px;height:84px}
+  .s1 .open{position:static;margin-bottom:18px}
+  .s1-bg figure{width:62%}
+  .s1-bg .p3,.s1-bg .p4{display:none}
+  #s1,#s6{align-items:center}
+  .btn{font-size:15px}
+  .files span{width:26px;height:22px;font-size:12px} .files span::before{display:none} .files{gap:5px}
+  .s6 h2{font-size:clamp(54px,15vw,96px)} html[lang=ar] .s6 h2{font-size:40px}
+  .playbig{font-size:18px}
+  .meta{font-size:13px} .sigrow b{font-size:20px} .sigrow span{font-size:12px} .sigrow .seal{width:48px;height:48px}
+  .hint{display:none}
+  .ctr{font-size:16px} .brand{font-size:17px} .brand svg{width:26px;height:26px}
+  .top{padding:12px 14px;background:var(--cr);border-bottom:1px solid var(--line)}
+  body.on-dark .top{background:var(--ink);border-color:rgba(255,249,239,.12)}
+  .nav{background:var(--cr);border-top:1px solid var(--line)} body.on-dark .nav{background:var(--ink);border-color:rgba(255,249,239,.12)}
+  .nav{padding:10px 14px max(14px,env(safe-area-inset-bottom));gap:10px}
+  .prog button span{display:none}
+  .prog{gap:4px} .prog button{height:40px}
+}
+@media (max-width:900px) and (min-aspect-ratio:1/1){ /* phone landscape */
+  .slide{padding-top:64px}
+}
+
+/* ================= reduced motion ================= */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+  .slide.on .s1-bg figure{opacity:.2}
+}
+
+/* ================= PDF / print: every slide on its own 16:9 page, final states ================= */
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{overflow:visible;height:auto;background:var(--cr)}
+  :root{--u:19.2px}
+  .top,.nav,.again,.lnk,.hint,.inv{display:none!important}
+  .deck{position:static}
+  .slide{position:relative;inset:auto;width:1920px;height:1080px;opacity:1;visibility:visible;transform:none;break-after:page;page-break-after:always;overflow:hidden;align-items:center;padding:calc(var(--u)*6.5) calc(var(--u)*6) calc(var(--u)*6)}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  [data-a],.ttl span{opacity:1!important;transform:none!important}
+  .s1-bg figure{opacity:.2;transform:rotate(var(--r))}
+  .uline path,.idc .sig path{stroke-dashoffset:0}
+  .steps::before{transform:none}
+  .files span{background:var(--pu);border-color:var(--cr);color:var(--cr)} .files span:last-child{background:var(--go);color:var(--ink)}
+  .kpi .f1{transform:rotateY(-180deg)} .kpi .f2{transform:none}
+  .hab .cover{display:none} .hab .tick{opacity:1;transform:rotate(-8deg)} .hab .k i{opacity:0}
+  .view img{transition:none} .screen .play{opacity:1;transform:none}
+  .pdf-link{display:block!important}
+  .s1 .go{display:none}
+}
+.pdf-link{display:none;margin-top:calc(var(--u)*1.4);font-size:calc(var(--u)*1.2);color:var(--go);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body class="on-dark">
+<a class="vh" href="#main">Skip to content</a>
+
+<!-- reusable SVG pieces -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="seal" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="56" fill="#F2B84B" stroke="#25213B" stroke-width="4"/>
+    <circle cx="60" cy="60" r="45" fill="none" stroke="#25213B" stroke-width="2" stroke-dasharray="3 5"/>
+    <text x="60" y="71" text-anchor="middle" font-family="Bebas Neue, Impact, sans-serif" font-size="34" letter-spacing="2" fill="#25213B">SFA</text>
+    <path id="sealArc" d="M60,60 m-35,0 a35,35 0 1,1 70,0" fill="none"/>
+    <text font-family="Inter, sans-serif" font-size="8.5" font-weight="800" letter-spacing="2.2" fill="#25213B"><textPath href="#sealArc" startOffset="50%" text-anchor="middle">CREATOR · DEVELOPER</textPath></text>
+  </symbol>
+  <symbol id="mag" viewBox="0 0 120 120">
+    <circle cx="52" cy="52" r="36" fill="#FFF9EF" stroke="currentColor" stroke-width="9"/>
+    <rect class="bar b1" x="34" y="56" width="9" height="16" fill="#16A085"/>
+    <rect class="bar b2" x="47.5" y="46" width="9" height="26" fill="#5964E0"/>
+    <rect class="bar b3" x="61" y="34" width="9" height="38" fill="#F2B84B"/>
+    <path d="M80 80l22 22" stroke="currentColor" stroke-width="15" stroke-linecap="round"/>
+    <path d="M82 82l18 18" stroke="#E85D75" stroke-width="6" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#1" data-go="0" aria-label="Data Detective · first slide"><svg aria-hidden="true"><use href="#mag" style="color:currentColor"/></svg>DATA DETECTIVE</a>
+  <div class="tools">
+    <div class="pill" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true"><span>EN</span></button><button type="button" data-lang="ar" aria-pressed="false" lang="ar"><span>ع</span></button></div>
+    <span class="ctr" aria-hidden="true"><b id="ctr">01</b> / 06</span>
+  </div>
+</header>
+
+<main class="deck" id="main" aria-roledescription="carousel" aria-label="Data Detective launch showcase">
+
+<!-- ===================== 1 · REVEAL ===================== -->
+<section class="slide dark on" id="s1" aria-roledescription="slide" aria-label="1 of 6">
+  <div class="s1-bg" aria-hidden="true">
+    <figure class="p1" style="--dl:.1s"><img src="shots/en-data.jpg" alt="" data-ar-src="shots/ar-data.jpg"><figcaption>EVIDENCE · 01</figcaption></figure>
+    <figure class="p2" style="--dl:.25s"><img src="shots/en-chart.jpg" alt="" data-ar-src="shots/ar-chart.jpg"><figcaption>EVIDENCE · 02</figcaption></figure>
+    <figure class="p3" style="--dl:.4s"><img src="shots/en-solved.jpg" alt="" data-ar-src="shots/ar-solved.jpg"><figcaption>EVIDENCE · 03</figcaption></figure>
+    <figure class="p4" style="--dl:.55s"><img src="shots/en-decide.jpg" alt="" data-ar-src="shots/ar-decide.jpg"><figcaption>EVIDENCE · 04</figcaption></figure>
+  </div>
+  <div class="wrap s1">
+    <span class="stamp open" data-ar="القضية مفتوحة">NOW OPEN</span>
+    <svg class="emb" viewBox="0 0 120 120" aria-hidden="true" style="color:#FFF9EF">
+      <circle class="ring" cx="60" cy="60" r="57" fill="none" stroke="#F2B84B" stroke-width="2.5" stroke-dasharray="5 9"/>
+      <g transform="translate(14 14) scale(.78)"><use href="#mag"/></g>
+    </svg>
+    <div class="file" data-a style="--d:200" data-ar="ملف القضية 00 · تحقيق تفاعلي">CASE FILE 00 · AN INTERACTIVE INVESTIGATION</div>
+    <h1 class="ttl" aria-label="Data Detective"><span class="w"><span style="--i:0">D</span><span style="--i:1">A</span><span style="--i:2">T</span><span style="--i:3">A</span></span><span class="sp"></span><span class="w"><span class="hl" style="--i:5">D</span><span class="hl" style="--i:6">E</span><span class="hl" style="--i:7">T</span><span class="hl" style="--i:8">E</span><span class="hl" style="--i:9">C</span><span class="hl" style="--i:10">T</span><span class="hl" style="--i:11">I</span><span class="hl" style="--i:12">V</span><span class="hl" style="--i:13">E</span></span></h1>
+    <p class="tag" data-a style="--d:1300" data-ar="لكل بيانات قصة. <b>كن المحقق.</b>">Every Data Has a Story. <b>Become the Detective.</b></p>
+    <svg class="uline" viewBox="0 0 300 16" aria-hidden="true"><path d="M4 11 C 60 3, 120 15, 170 8 S 260 4, 296 9" fill="none" stroke="#F2B84B" stroke-width="4" stroke-linecap="round"/></svg>
+    <div class="by" data-a style="--d:1700"><span data-ar="ابتكار وتطوير">Created &amp; Developed by</span><b>Shatha Faisal Alhujaili</b></div>
+    <button class="btn go" type="button" data-next data-a style="--d:2100"><span data-ar="ابدأ التحقيق">Begin the investigation</span> <svg class="ar-flip" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</section>
+
+<!-- ===================== 2 · THE IDEA ===================== -->
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="2 of 6">
+  <div class="wrap s2">
+    <div>
+      <div class="ey" data-a><b>01</b><span data-ar="الفكرة">The idea</span></div>
+      <h2 class="t" data-a style="--d:120" data-ar="ماذا لو بدا تحليل البيانات <em>كحلّ قضية؟</em>">What if data analysis felt like <em>solving a case?</em></h2>
+      <p class="lead" data-a style="--d:240" data-ar="لا رسوم بيانية تُحفظ، بل أدلة تُفحص. Data Detective يحوّل التفكير التحليلي إلى تحقيق تخوضه بنفسك.">Not charts to memorise, but evidence to examine. Data Detective turns analytical thinking into an investigation you play.</p>
+      <ol class="steps" data-a style="--d:380">
+        <li><b data-ar="افحص">Check</b><span data-ar="البيانات">the data</span></li>
+        <li><b data-ar="شكّك">Question</b><span data-ar="في الواضح">the obvious</span></li>
+        <li><b data-ar="اربط">Connect</b><span data-ar="الأدلة">the evidence</span></li>
+        <li><b data-ar="قرّر">Decide</b><span data-ar="بناءً على الدليل">on proof</span></li>
+      </ol>
+      <p class="quote" data-a style="--d:520" data-ar="«كل رقم يخفي قصة.»">“Every number hides a story.”</p>
+    </div>
+    <div class="vs" data-a style="--d:300">
+      <div class="panel study" aria-hidden="true">
+        <small data-ar="أن تدرس">STUDYING</small>
+        <div class="flat"><i style="height:40%"></i><i style="height:62%"></i><i style="height:51%"></i><i style="height:78%"></i></div>
+        <p data-ar="أرقام يُطلب منك قراءتها.">Numbers you are told to read.</p>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="panel case">
+        <small data-ar="أن تحقّق">INVESTIGATING</small>
+        <div class="kpi" id="kpi">
+          <div class="face f1"><div class="big">+32%</div><div class="lbl" data-ar="رقم مقلق في التقرير.">An alarming number on the report.</div><div class="src" data-ar="القضية 02 · المؤشر المضلّل">CASE 02 · The Misleading KPI</div></div>
+          <div class="face f2"><b data-ar="العدد ارتفع. فماذا عن المعدّل؟">The count rose. What about the rate?</b><span data-ar="تكشف القضية أن الأعداد وحدها قد تضلّل، وأن المقارنة الصحيحة تحتاج معدّلًا.">The case shows that counts alone can mislead: a fair comparison needs a rate.</span></div>
+        </div>
+        <button class="inv" type="button" id="kpiBtn" aria-controls="kpi" aria-expanded="false"><span data-ar="🔎 حقّق فيه">🔎 Investigate it</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 3 · ENTER THE GAME ===================== -->
+<section class="slide" id="s3" aria-roledescription="slide" aria-label="3 of 6">
+  <div class="wrap s3">
+    <div class="scol">
+      <a class="screen" href="game/index.html" target="_blank" rel="noopener" data-game data-a style="--d:240" aria-label="Open the game: Data Detective">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i><span>DATA DETECTIVE</span></div>
+        <div class="view" id="view">
+          <img class="on" src="shots/en-map.jpg" data-ar-src="shots/ar-map.jpg" alt="The case map: ten cases across eight levels" data-ar-alt="خريطة القضايا: عشر قضايا في ثمانية مستويات">
+          <img src="shots/en-data.jpg" data-ar-src="shots/ar-data.jpg" alt="Case 01: inspecting the dataset row by row and logging clues" data-ar-alt="القضية 01: فحص البيانات صفًا بصف وتسجيل الأدلة" loading="lazy">
+          <img src="shots/en-chart.jpg" data-ar-src="shots/ar-chart.jpg" alt="A case with a chart to read as evidence" data-ar-alt="قضية فيها رسم بياني يُقرأ كدليل" loading="lazy">
+          <img src="shots/en-decide.jpg" data-ar-src="shots/ar-decide.jpg" alt="Choosing the conclusion the evidence supports" data-ar-alt="اختيار الاستنتاج الذي يدعمه الدليل" loading="lazy">
+          <img src="shots/en-solved.jpg" data-ar-src="shots/ar-solved.jpg" alt="Case solved: the debrief with evidence and skills" data-ar-alt="أُغلقت القضية: المراجعة مع الأدلة والمهارات" loading="lazy">
+          <img src="shots/en-record.jpg" data-ar-src="shots/ar-record.jpg" alt="The Detective Record: every case file, skill and commendation" data-ar-alt="سجل المحقق: كل ملفات القضايا والمهارات والأوسمة" loading="lazy">
+        </div>
+        <span class="play" data-ar="▶ العب الآن">▶ Play it now</span>
+      </a>
+    </div>
+    <div class="side">
+      <div class="ey" data-a><b>02</b><span data-ar="ادخل اللعبة">Enter the game</span></div>
+      <h2 class="t" data-a style="--d:120" data-ar="عشر قضايا. <br><em>تحقيق واحد.</em>">Ten cases. <br><em>One investigation.</em></h2>
+      <div class="tabs" role="tablist" aria-label="Game tour" data-a style="--d:360">
+        <button class="tab" role="tab" aria-selected="true" data-i="0"><span class="n">01</span><b data-ar="خريطة القضايا">The case map</b><small data-ar="ثمانية مستويات تُفتح واحدًا تلو الآخر.">Eight levels that unlock one by one.</small><i class="tm"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-i="1"><span class="n">02</span><b data-ar="افحص البيانات">Inspect the data</b><small data-ar="ابحث عن السجلات التي لا تبدو صحيحة.">Hunt for the records that don't look right.</small><i class="tm"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-i="2"><span class="n">03</span><b data-ar="اقرأ الدليل">Read the evidence</b><small data-ar="رسوم وجداول وأدوات تحليل حقيقية.">Charts, tables and analysis tools.</small><i class="tm"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-i="3"><span class="n">04</span><b data-ar="اتخذ القرار">Make the call</b><small data-ar="كل خيار خاطئ يشرح لماذا.">Every wrong answer explains why.</small><i class="tm"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-i="4"><span class="n">05</span><b data-ar="أُغلقت القضية">Case closed</b><small data-ar="مراجعة لأدائك والمهارات التي مارستها.">A debrief of your work and skills.</small><i class="tm"></i></button>
+        <button class="tab" role="tab" aria-selected="false" data-i="5"><span class="n">06</span><b data-ar="سجل المحقق">Your record</b><small data-ar="ملفات القضايا والأوسمة وبطاقة الاعتماد.">Case files, commendations, a credential.</small><i class="tm"></i></button>
+      </div>
+      <div class="facts" data-a style="--d:480">
+        <span><b>10</b><span data-ar="قضايا">cases</span></span>
+        <span><b>8</b><span data-ar="مستويات">levels</span></span>
+        <span><b>12</b><span data-ar="شارة">badges</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 4 · THINK ===================== -->
+<section class="slide" id="s4" aria-roledescription="slide" aria-label="4 of 6">
+  <div class="wrap s4">
+    <div class="hd">
+      <div>
+        <div class="ey" data-a><b>03</b><span data-ar="فكّر كمحقق بيانات">Think like a data detective</span></div>
+        <h2 class="t" data-a style="--d:120" data-ar="ست عادات. <em>لكل عادة قضية.</em>">Six habits. <em>Each one a case.</em></h2>
+      </div>
+      <p class="lead" data-a style="--d:240" data-ar="افتح كل ملف لترى الدليل من اللعبة نفسها.">Open each file to see the evidence, taken from the game itself.</p>
+    </div>
+    <div class="grid6">
+      <button class="hab" type="button" style="--c:var(--em);--d:300" data-a aria-expanded="false"><span class="k"><span data-ar="العادة 01">HABIT 01</span><i aria-hidden="true">🧾</i></span><span class="tick" data-ar="دليل">EVIDENCE</span><h3 data-ar="افحص البيانات أولًا">Check the data first</h3><span class="ev"><small data-ar="القضية 01 · مسرح جريمة البيانات">Case 01 · Data Crime Scene</small><p data-ar="«<bdi>Intl</bdi>» و«<bdi>International</bdi>» قيمة واحدة مكتوبة بطريقتين، وتاريخ لا يمكن أن يكون حقيقيًا.">“Intl” and “International”: the same value written two ways. And a date that cannot be real.</p></span><span class="cover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span data-ar="افتح الملف">Open the file</span></span></button>
+      <button class="hab" type="button" style="--c:var(--co);--d:380" data-a aria-expanded="false"><span class="k"><span data-ar="العادة 02">HABIT 02</span><i aria-hidden="true">⚖️</i></span><span class="tick" data-ar="دليل">EVIDENCE</span><h3 data-ar="المعدّلات لا الأعداد">Rates, not counts</h3><span class="ev"><small data-ar="القضية 02 · المؤشر المضلّل">Case 02 · The Misleading KPI</small><p data-ar="ارتفع العدد 32٪. هل تحكي النسبة القصة نفسها؟ اكتشف ما إذا كان الرقم المقلق يقول الحقيقة.">The count jumped 32%. Does the rate tell the same story? Find out whether the alarming number is true.</p></span><span class="cover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span data-ar="افتح الملف">Open the file</span></span></button>
+      <button class="hab" type="button" style="--c:var(--pe);--d:460" data-a aria-expanded="false"><span class="k"><span data-ar="العادة 03">HABIT 03</span><i aria-hidden="true">📊</i></span><span class="tick" data-ar="دليل">EVIDENCE</span><h3 data-ar="رسوم بيانية أمينة">Honest charts</h3><span class="ev"><small data-ar="القضية 03 · فخ التصوير البياني">Case 03 · The Visualization Trap</small><p data-ar="اختر الرسم الذي يُخبر الإدارة بالحقيقة، لا الذي يبدو أكثر إثارة.">Choose the chart that tells management the truth, not the one that looks most dramatic.</p></span><span class="cover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span data-ar="افتح الملف">Open the file</span></span></button>
+      <button class="hab" type="button" style="--c:var(--go);--c2:#B07A12;--d:540" data-a aria-expanded="false"><span class="k"><span data-ar="العادة 04">HABIT 04</span><i aria-hidden="true">🔎</i></span><span class="tick" data-ar="دليل">EVIDENCE</span><h3 data-ar="ارصد القيمة الشاذة">Spot the outlier</h3><span class="ev"><small data-ar="المستوى 02 · القيمة الشاذة المخفية">Level 02 · The Hidden Outlier</small><p data-ar="الوزن المقدّر مقابل الوزن الفعلي للأمتعة: رحلة واحدة لا تشبه البقية. أثبت السبب.">Estimated vs. actual baggage weight: one flight doesn't fit. Prove why it is unusual.</p></span><span class="cover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span data-ar="افتح الملف">Open the file</span></span></button>
+      <button class="hab" type="button" style="--c:var(--pu);--d:620" data-a aria-expanded="false"><span class="k"><span data-ar="العادة 05">HABIT 05</span><i aria-hidden="true">🔁</i></span><span class="tick" data-ar="دليل">EVIDENCE</span><h3 data-ar="اعثر على النمط">Find the pattern</h3><span class="ev"><small data-ar="المستوى 04 · النمط خلف الأرقام">Level 04 · The Pattern Behind the Numbers</small><p data-ar="ابحث عمّا يتكرر في البيانات، ثم فسّره.">Find what repeats in the data, then explain it.</p></span><span class="cover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span data-ar="افتح الملف">Open the file</span></span></button>
+      <button class="hab" type="button" style="--c:var(--or);--c2:#C2620C;--d:700" data-a aria-expanded="false"><span class="k"><span data-ar="العادة 06">HABIT 06</span><i aria-hidden="true">⏱️</i></span><span class="tick" data-ar="دليل">EVIDENCE</span><h3 data-ar="قرّر بالدليل">Decide on evidence</h3><span class="ev"><small data-ar="المستوى 07 · حادثة القضايا المتعددة">Level 07 · The Multiple Cases Incident</small><p data-ar="ثلاث قضايا في آنٍ واحد. رتّب الأولويات واتخذ قرارات مبنية على الدليل.">Three cases at once. Prioritise, then make evidence-based decisions.</p></span><span class="cover" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span data-ar="افتح الملف">Open the file</span></span></button>
+    </div>
+    <div class="foot" data-a style="--d:800">
+      <p data-ar="يُقيّم تقرير كل قضية المهارات التي استخدمتها: <b>التفكير النقدي، التفكير الإحصائي، الملاحظة، جودة القرار</b> وغيرها.">Each case report scores the skills you used: <b>Critical Thinking, Statistical Thinking, Observation, Decision Quality</b> and more.</p>
+      <button class="lnk" type="button" id="openAll" data-ar="افتح كل الملفات">Open all files</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 5 · BUILT WITH PASSION ===================== -->
+<section class="slide" id="s5" aria-roledescription="slide" aria-label="5 of 6">
+  <div class="wrap s5">
+    <div class="idc" data-a style="--d:150">
+      <span class="ftab" data-ar="ملف صاحبة التحقيق">THE CREATOR'S FILE</span>
+      <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+      <h3>Shatha Faisal Alhujaili</h3>
+      <div class="role" data-ar="المحللة وراء Data Detective">The Analyst Behind Data Detective</div>
+      <div class="role2" data-ar="مبتكِرة ومطوِّرة">Creator &amp; Developer</div>
+      <div class="chips"><span data-ar="خرّيجة نظم معلومات إدارية (MIS)">MIS Graduate</span><span data-ar="تحليل البيانات">Data Analysis</span><span data-ar="ذكاء الأعمال">Business Intelligence</span><span data-ar="العمليات">Operations</span></div>
+      <svg class="sig" viewBox="0 0 300 30" aria-hidden="true"><path d="M4 18 C 40 4, 70 28, 110 14 S 170 4, 200 18 S 260 26, 296 10" fill="none" stroke="#F2B84B" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <div class="ey" data-a><b>04</b><span data-ar="صُنعت بشغف">Built with passion</span></div>
+      <h2 class="t" data-a style="--d:120" data-ar="أربعة تخصصات، <em>تحقيق واحد.</em>">Four disciplines, <em>one investigation.</em></h2>
+      <p class="lead" data-a style="--d:220" data-ar="التدرّب على عادات المحلّل الدقيق في لعبة تُلعب، لا درسٍ يُقرأ.">To practise the habits of a careful analyst in a game you play, not a lesson you read.</p>
+      <div class="four" data-a style="--d:320">
+        <div style="--c:var(--pu)"><b data-ar="نظم المعلومات الإدارية">Management Information Systems</b><span data-ar="أنظمة تربط الناس والعمليات والبيانات.">Systems that connect people, processes and data.</span></div>
+        <div style="--c:var(--em)"><b data-ar="تحليل البيانات">Data Analysis</b><span data-ar="قراءة ما تقوله الأرقام فعلًا.">Reading what the numbers actually say.</span></div>
+        <div style="--c:var(--go)"><b data-ar="ذكاء الأعمال">Business Intelligence</b><span data-ar="تحويل النتائج إلى قرارات.">Turning findings into decisions.</span></div>
+        <div style="--c:var(--co)"><b data-ar="العمليات">Operations</b><span data-ar="حيث يلتقي كل قرار بالعمل الفعلي.">Where every decision meets real work.</span></div>
+      </div>
+      <div class="made" data-a style="--d:440">
+        <div><b>10</b><span data-ar="قضايا أصلية">original cases</span></div>
+        <div><b>2</b><span data-ar="لغتان، من اليوم الأول">languages, from day one</span></div>
+        <div><b>0</b><span data-ar="تثبيت مطلوب">installs needed</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 6 · PLAY ===================== -->
+<section class="slide dark" id="s6" aria-roledescription="slide" aria-label="6 of 6">
+  <div class="s6-bg" aria-hidden="true"><img class="a" src="shots/en-solved.jpg" alt="" data-ar-src="shots/ar-solved.jpg" loading="lazy"><img class="b" src="shots/en-chart.jpg" alt="" data-ar-src="shots/ar-chart.jpg" loading="lazy"></div>
+  <div class="wrap s6">
+    <div class="files" aria-hidden="true"><span style="--i:0">01</span><span style="--i:1">02</span><span style="--i:2">03</span><span style="--i:3">04</span><span style="--i:4">05</span><span style="--i:5">06</span><span style="--i:6">07</span><span style="--i:7">08</span><span style="--i:8">09</span><span style="--i:9">10</span></div>
+    <div class="ey" data-a style="justify-content:center" data-ar="العب · استكشف · اكتشف">Play · Explore · Discover</div>
+    <h2 data-a style="--d:200" data-ar="مستعد <em>للتحقيق؟</em>">Ready to <em>investigate?</em></h2>
+    <p class="lead" data-a style="--d:420" data-ar="عشر قضايا تنتظرك. الأدلة في البيانات، والقرار لك.">Ten cases are waiting. The evidence is in the data. The decision is yours.</p>
+    <a class="btn playbig" href="game/index.html" target="_blank" rel="noopener" data-game><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" class="ar-flip"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span data-ar="العب Data Detective">PLAY DATA DETECTIVE</span></a>
+    <a class="pdf-link" data-game data-pdf-url href="game/index.html"></a>
+    <div class="meta" data-a style="--d:2000"><span data-ar="يعمل في المتصفح">In your browser</span><span>English · العربية</span><span data-ar="على الحاسوب والجوال">Desktop &amp; mobile</span></div>
+    <div class="sigrow" data-a style="--d:2200"><svg class="seal" aria-hidden="true"><use href="#seal"/></svg><div><b>Shatha Faisal Alhujaili</b><span data-ar="المحللة وراء Data Detective · مبتكِرة ومطوِّرة">The Analyst Behind Data Detective · Creator &amp; Developer</span></div></div>
+    <button class="again" type="button" data-go="0" data-ar="↺ شاهد من البداية">↺ Watch again</button>
+  </div>
+</section>
+</main>
+
+<nav class="nav" aria-label="Slides">
+  <button class="arw" type="button" id="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="prog" id="prog"></div>
+  <span class="hint" id="hint">← → </span>
+  <button class="arw" type="button" id="next" aria-label="Next slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</nav>
+
+<script>
+(() => {
+  "use strict";
+  /* ---- The one setting to change after publishing the game elsewhere ----
+     Relative by default: the game ships inside this folder (game/index.html),
+     so the button works on GitHub Pages, any static host, and from a local file. */
+  const GAME_URL = "game/index.html";
+  /* Absolute address printed under the PLAY button in the PDF (PDF links must be absolute).
+     Set via ?url=https://... when exporting, or edit here once the site is live. */
+  const PUBLIC_URL = new URLSearchParams(location.search).get("url") || "";
+
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const slides = $$(".slide"), N = slides.length;
+  const NAMES = { en: ["The reveal", "The idea", "Enter the game", "Think like a detective", "Built with passion", "Play"], ar: ["الكشف", "الفكرة", "ادخل اللعبة", "فكّر كمحقق", "صُنعت بشغف", "العب"] };
+  let cur = 0, lang = "en";
+
+  $$("[data-game]").forEach(a => a.href = GAME_URL);
+  const pdfL = $("[data-pdf-url]"); if (PUBLIC_URL) { pdfL.href = PUBLIC_URL; pdfL.textContent = PUBLIC_URL.replace(/^https?:\/\//, ""); }
+
+  /* progress */
+  const prog = $("#prog");
+  slides.forEach((_, i) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = "<span></span>"; b.onclick = () => go(i); prog.appendChild(b); });
+  const pb = $$("button", prog);
+  function labels() { pb.forEach((b, i) => { b.querySelector("span").textContent = NAMES[lang][i]; b.setAttribute("aria-label", (lang === "ar" ? "الشريحة " : "Slide ") + (i + 1) + ": " + NAMES[lang][i]); }); }
+
+  function go(i, fromHash) {
+    i = Math.max(0, Math.min(N - 1, i));
+    if (i !== cur) {
+      slides[cur].classList.remove("on");
+      // restart entrance choreography on revisit
+      const s = slides[i]; s.classList.remove("on"); void s.offsetWidth; s.classList.add("on");
+      cur = i;
+    }
+    slides.forEach((s, k) => { const on = k === cur; s.toggleAttribute("inert", !on); s.setAttribute("aria-hidden", on ? "false" : "true"); });
+    slides[cur].scrollTop = 0;
+    document.body.classList.toggle("on-dark", slides[cur].classList.contains("dark"));
+    pb.forEach((b, k) => { b.classList.toggle("done", k < cur); b.classList.toggle("cur", k === cur); b.setAttribute("aria-current", k === cur ? "step" : "false"); });
+    $("#ctr").textContent = String(cur + 1).padStart(2, "0");
+    $("#prev").disabled = cur === 0; $("#next").disabled = cur === N - 1;
+    if (!fromHash && location.hash !== "#" + (cur + 1)) history.replaceState(null, "", "#" + (cur + 1));
+    tour(cur === 2);
+  }
+  const next = () => go(cur + 1), prev = () => go(cur - 1);
+  $("#next").onclick = next; $("#prev").onclick = prev;
+  $$("[data-next]").forEach(b => b.onclick = next);
+  $$("[data-go]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(+b.dataset.go); }));
+
+  addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target, onCtl = t && t.closest && t.closest("button,a,input");
+    const rtl = lang === "ar";
+    if (e.key === "ArrowRight") { e.preventDefault(); rtl ? prev() : next(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); rtl ? next() : prev(); }
+    else if (e.key === "PageDown" || (e.key === " " && !onCtl)) { e.preventDefault(); next(); }
+    else if (e.key === "PageUp") { e.preventDefault(); prev(); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === "End") { e.preventDefault(); go(N - 1); }
+  });
+  /* swipe (horizontal only, so vertical scrolling inside a slide still works on phones) */
+  let sx = null, sy = 0;
+  addEventListener("touchstart", e => { if (e.target.closest(".tabs")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchend", e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) { const fwd = lang === "ar" ? dx > 0 : dx < 0; fwd ? next() : prev(); } }, { passive: true });
+  addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(1), 10); if (n >= 1 && n <= N) go(n - 1, true); });
+
+  /* slide 2: investigate the KPI */
+  const kpi = $("#kpi"), kb = $("#kpiBtn");
+  kb.onclick = () => { const o = kpi.classList.toggle("open"); kb.setAttribute("aria-expanded", o); kb.querySelector("span").innerHTML = o ? (lang === "ar" ? "↺ ارجع للرقم" : "↺ Back to the number") : (lang === "ar" ? "🔎 حقّق فيه" : "🔎 Investigate it"); };
+
+  /* slide 3: guided tour of real screens */
+  const imgs = $$("#view img"), tabs = $$(".tab"); let ti = 0, timer = null, auto = true;
+  const DUR = 5200;
+  function show(i, user) {
+    ti = (i + imgs.length) % imgs.length;
+    imgs.forEach((im, k) => im.classList.toggle("on", k === ti));
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === ti); t.tabIndex = k === ti ? 0 : -1; const m = t.querySelector(".tm"); m.classList.remove("run"); });
+    if (user) { auto = false; clearTimeout(timer); }
+    if (auto && cur === 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const m = tabs[ti].querySelector(".tm"); void m.offsetWidth; m.classList.add("run"); clearTimeout(timer); timer = setTimeout(() => show(ti + 1), DUR); }
+    const tb = tabs[ti]; if (user && tb.parentElement.scrollWidth > tb.parentElement.clientWidth) tb.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }
+  function tour(on) { clearTimeout(timer); if (on) { auto = true; show(ti); } else tabs.forEach(t => t.querySelector(".tm").classList.remove("run")); }
+  tabs.forEach((t, k) => { t.onclick = () => show(k, true); t.onkeydown = e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); show(ti + (e.key === "ArrowDown" ? 1 : -1), true); tabs[ti].focus(); } }; });
+  $(".screen").addEventListener("mouseenter", () => { if (auto) { clearTimeout(timer); tabs[ti].querySelector(".tm").style.animationPlayState = "paused"; } });
+  $(".screen").addEventListener("mouseleave", () => { if (auto && cur === 2) { tabs[ti].querySelector(".tm").style.animationPlayState = ""; show(ti); } });
+
+  /* slide 4: open the evidence files */
+  const habs = $$(".hab");
+  habs.forEach(h => h.onclick = () => { const o = h.classList.toggle("open"); h.setAttribute("aria-expanded", o); });
+  $("#openAll").onclick = () => { const all = habs.every(h => h.classList.contains("open")); habs.forEach((h, k) => setTimeout(() => { h.classList.toggle("open", !all); h.setAttribute("aria-expanded", !all); }, k * 90)); };
+
+  /* language */
+  function setLang(l) {
+    lang = l === "ar" ? "ar" : "en";
+    document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    $$("[data-ar]").forEach(el => { if (el.dataset.en == null) el.dataset.en = el.innerHTML; el.innerHTML = lang === "ar" ? el.dataset.ar : el.dataset.en; });
+    $$("img[data-ar-src]").forEach(im => { if (im.dataset.enSrc == null) { im.dataset.enSrc = im.getAttribute("src"); im.dataset.enAlt = im.alt; } im.src = lang === "ar" ? im.dataset.arSrc : im.dataset.enSrc; if (im.dataset.arAlt) im.alt = lang === "ar" ? im.dataset.arAlt : im.dataset.enAlt; });
+    $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+    $("#prev").setAttribute("aria-label", lang === "ar" ? "الشريحة السابقة" : "Previous slide");
+    $("#next").setAttribute("aria-label", lang === "ar" ? "الشريحة التالية" : "Next slide");
+    $("#hint").textContent = lang === "ar" ? "→ ←" : "← →";
+    if (kpi.classList.contains("open")) kb.querySelector("span").innerHTML = lang === "ar" ? "↺ ارجع للرقم" : "↺ Back to the number";
+    document.title = lang === "ar" ? "Data Detective · لكل بيانات قصة" : "Data Detective · Every Data Has a Story";
+    labels();
+    try { localStorage.setItem("dd_show_lang", lang); } catch (e) {}
+  }
+  $$("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+
+  const q = new URLSearchParams(location.search);
+  let startLang = q.get("lang"); if (!startLang) { try { startLang = localStorage.getItem("dd_show_lang"); } catch (e) {} }
+  setLang(startLang || "en");
+  const h = parseInt(location.hash.slice(1), 10);
+  go(h >= 1 && h <= N ? h - 1 : 0, true);
+})();
+</script>
+</body>
+</html>
